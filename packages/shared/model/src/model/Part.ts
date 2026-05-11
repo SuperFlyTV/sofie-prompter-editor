@@ -76,3 +76,18 @@ export enum PartDisplayType {
 
 /** Stored as markdown */
 export type ScriptContents = string
+
+/**
+ * Script fields for a Part plus package metadata (from Core / expected packages).
+ * Used by the prompter backend store layer without coupling to Sofie Core document types.
+ */
+export interface PartScriptWithPackageInfo {
+	_id: PartId
+
+	/** Script from Core (for example original from the NRCS) */
+	scriptContents: ScriptContents
+	/** Edited script from Core */
+	editedScriptContents: ScriptContents | undefined
+	/** Expected package id from Core and version hash when script contents change */
+	scriptPackageInfo: PartScriptPackageInfo
+}

@@ -4,24 +4,16 @@ import {
 	AnyProtectedString,
 	ExpectedPackageId,
 	PartId,
-	PartScriptPackageInfo,
+	PartScriptWithPackageInfo,
 	ScriptContents,
 } from '@sofie-prompter-editor/shared-model'
 import * as Core from '../CoreDataTypes/index.js'
 import { computedFn } from 'mobx-utils'
 import { popElementFromReactiveArray, upsertElementToReactiveArray } from './util.js'
-import { ScriptPackageInfoPayload } from '../SofieCoreConnection.js'
+import { ScriptPackageInfoPayload } from '../ScriptPackageInfoPayload.js'
 
-export interface ExpectedScriptWithInfo {
-	_id: PartId
-
-	/** Script from Core (ie original from the NRCS) */
-	scriptContents: ScriptContents
-	/** Editied script from Core */
-	editedScriptContents: ScriptContents | undefined
-	/** The expectedPackage id from Core, and the version hash which changes whenever the scriptContents changes (done by the Core Blueprints) */
-	scriptPackageInfo: PartScriptPackageInfo
-}
+/** @deprecated Use PartScriptWithPackageInfo from shared-model */
+export type ExpectedScriptWithInfo = PartScriptWithPackageInfo
 
 export class ExpectedPackageTransformer {
 	private readonly coreScriptPackagesForPart = observable.map<Core.PartId, Core.ExpectedPackageDBFromPiece[]>()
@@ -40,12 +32,12 @@ export class ExpectedPackageTransformer {
 		return this.convertId<Core.PartId, PartId>(id)
 	}
 
-	public getTransformedScriptForPart = computedFn((corePartId: Core.PartId): ExpectedScriptWithInfo | undefined => {
+	public getTransformedScriptForPart = computedFn((corePartId: Core.PartId): PartScriptWithPackageInfo | undefined => {
 		const coreExpectedPackages = this.coreScriptPackagesForPart.get(corePartId)
 		const coreScriptPackage = coreExpectedPackages?.find((c) => c.type === Core.PROMPTER_EXPECTED_PACKAGE_TYPE)
 		if (!coreScriptPackage) return undefined
 
-		const result: ExpectedScriptWithInfo = {
+		const result: PartScriptWithPackageInfo = {
 			_id: this.convertId<Core.PartId, PartId>(corePartId),
 
 			// @ts-expect-error Not typed

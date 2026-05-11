@@ -12,7 +12,7 @@ import { Store } from '../../data-stores/Store.js'
 import { Lambda, observe } from 'mobx'
 import { LoggerInstance } from '../../lib/logger.js'
 import { NotFound, NotImplemented } from '@feathersjs/errors'
-import { SofieCoreConnection } from '../../sofie-core-connection/SofieCoreConnection.js'
+import { IPrompterRealtime } from '../../providers/IPrompterRealtime.js'
 import { ApiServer } from '../ApiServer.js'
 
 export type RundownFeathersService = CustomFeathersService<Definition.Service, Definition.Events>
@@ -23,10 +23,10 @@ export class RundownService extends EventEmitter<Definition.Events> implements D
 		log: LoggerInstance,
 		app: Application<ServiceTypes, any>,
 		store: Store,
-		coreConnection: SofieCoreConnection | undefined,
+		realtime: IPrompterRealtime | undefined,
 		api: ApiServer
 	): RundownFeathersService {
-		app.use(Services.Rundown, new RundownService(log.category('RundownService'), app, store, coreConnection, api), {
+		app.use(Services.Rundown, new RundownService(log.category('RundownService'), app, store, realtime, api), {
 			methods: Definition.ALL_METHODS,
 			serviceEvents: Definition.ALL_EVENTS,
 		})
@@ -54,7 +54,7 @@ export class RundownService extends EventEmitter<Definition.Events> implements D
 		private log: LoggerInstance,
 		private app: Application<ServiceTypes, any>,
 		private store: Store,
-		private coreConnection: SofieCoreConnection | undefined,
+		private realtime: IPrompterRealtime | undefined,
 		private api: ApiServer
 	) {
 		super()
@@ -118,7 +118,7 @@ export class RundownService extends EventEmitter<Definition.Events> implements D
 		playlistId: RundownPlaylistId,
 		params: Params
 	): Promise<SubscribeInitialData> {
-		this.coreConnection?.subscribeToPlaylist(playlistId)
+		this.realtime?.subscribeToPlaylist(playlistId)
 
 		if (!params.connection) throw new Error('No connection!')
 		this.app.channel(PublishChannels.RundownsInPlaylist(playlistId)).join(params.connection)
@@ -141,7 +141,7 @@ export class RundownService extends EventEmitter<Definition.Events> implements D
 		// Wait a little bit before checking, to avoid unsubscribing and resubscribing in quick succession:
 		setTimeout(() => {
 			const subscriberCount = this.app.channel(PublishChannels.RundownsInPlaylist(playlistId)).length
-			this.coreConnection?.unsubscribeFromPlaylistIfNoOneIsListening(playlistId, subscriberCount)
+			this.realtime?.unsubscribeFromPlaylistIfNoOneIsListening(playlistId, subscriberCount)
 		}, UNSUBSCRIBE_DELAY)
 	}
 }

@@ -1,4 +1,3 @@
-import { Transformers } from '../sofie-core-connection/dataTransformers/Transformers.js'
 import { PartStore } from './PartStore.js'
 import { PartScriptStore } from './PartScriptStore.js'
 import { PlaylistStore } from './PlaylistStore.js'
@@ -34,11 +33,5 @@ export class Store {
 		this.controller = new ControllerStore()
 		this.viewPort = new ViewPortStore()
 		this.outputSettings = new OutputSettingsStore()
-	}
-
-	connectTransformers(transformers: Transformers) {
-		this.rundowns.connectTransformers(transformers)
-		this.parts.connectTransformers(transformers)
-		this.partScripts.connectTransformers(transformers)
 	}
 }

@@ -21,6 +21,12 @@ const optionsDefinition = defineArguments({
 		default: process.env.NO_CORE === '1',
 		describe: 'If true, Package Manager wont try to connect to Sofie Core',
 	},
+	prompterSource: {
+		type: 'string',
+		choices: ['sofie', 'mock'],
+		default: process.env.PROMPTER_SOURCE === 'mock' ? 'mock' : 'sofie',
+		describe: 'Content source: sofie (DDP to Sofie Core) or mock (in-memory demo data)',
+	},
 	coreHost: {
 		type: 'string',
 		default: process.env.CORE_HOST || '127.0.0.1',
@@ -52,6 +58,8 @@ export interface ConfigOptions {
 	certificates: string[]
 
 	noCore: boolean
+	/** `sofie` uses Core DDP; `mock` seeds demo data (works with or without Core). */
+	prompterSource: 'sofie' | 'mock'
 	coreHost: string
 	corePort: number
 	deviceId: string
@@ -66,6 +74,7 @@ export async function getConfigOptions(): Promise<ConfigOptions> {
 		certificates: ((argv.certificates || process.env.CERTIFICATES || '').split(';') || []).filter(Boolean),
 
 		noCore: argv.noCore,
+		prompterSource: argv.prompterSource as 'sofie' | 'mock',
 		coreHost: argv.coreHost,
 		corePort: argv.corePort,
 		deviceId: argv.deviceId,

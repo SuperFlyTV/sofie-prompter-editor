@@ -13,7 +13,7 @@ import { Store } from '../../data-stores/Store.js'
 import { Lambda, observe } from 'mobx'
 import { LoggerInstance } from '../../lib/logger.js'
 import { NotFound, NotImplemented } from '@feathersjs/errors'
-import { SofieCoreConnection } from '../../sofie-core-connection/SofieCoreConnection.js'
+import { IPrompterRealtime } from '../../providers/IPrompterRealtime.js'
 import { stringifyError } from '@sofie-prompter-editor/shared-lib'
 
 export type PartFeathersService = CustomFeathersService<Definition.Service, Definition.Events>
@@ -24,9 +24,9 @@ export class PartService extends EventEmitter<Definition.Events> implements Defi
 		log: LoggerInstance,
 		app: Application<ServiceTypes, any>,
 		store: Store,
-		coreConnection: SofieCoreConnection | undefined
+		realtime: IPrompterRealtime | undefined
 	): PartFeathersService {
-		app.use(Services.Part, new PartService(log.category('PartService'), store, coreConnection), {
+		app.use(Services.Part, new PartService(log.category('PartService'), store, realtime), {
 			methods: Definition.ALL_METHODS,
 			serviceEvents: Definition.ALL_EVENTS,
 		})
@@ -53,7 +53,7 @@ export class PartService extends EventEmitter<Definition.Events> implements Defi
 	constructor(
 		private log: LoggerInstance,
 		private store: Store,
-		private coreConnection: SofieCoreConnection | undefined
+		private realtime: IPrompterRealtime | undefined
 	) {
 		super()
 
@@ -136,7 +136,7 @@ export class PartService extends EventEmitter<Definition.Events> implements Defi
 		this.store.partScripts.updateScript(data.partId, data.script)
 
 		try {
-			this.coreConnection?.saveEditedScript(data.partId, data.script)
+			this.realtime?.saveEditedScript(data.partId, data.script)
 		} catch (e) {
 			this.log.error(`Failed to update script: ${stringifyError(e)}`)
 		}

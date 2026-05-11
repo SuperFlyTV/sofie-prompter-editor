@@ -11,7 +11,7 @@ import { SegmentFeathersService, SegmentService } from './services/SegmentServic
 import { PartFeathersService, PartService } from './services/PartService.js'
 import { ExampleFeathersService, ExampleService } from './services/ExampleService.js'
 import { Store } from '../data-stores/Store.js'
-import { SofieCoreConnection } from '../sofie-core-connection/SofieCoreConnection.js'
+import { IPrompterRealtime } from '../providers/IPrompterRealtime.js'
 import { ViewPortFeathersService, ViewPortService } from './services/ViewPortService.js'
 import { OutputSettingsFeathersService, OutputSettingsService } from './services/OutputSettingsService.js'
 import { ControllerFeathersService, ControllerService } from './services/ControllerService.js'
@@ -43,7 +43,7 @@ export class ApiServer extends EventEmitter<ApiServerEvents> {
 		log: LoggerInstance,
 		port: number,
 		private store: Store,
-		private coreConnection: SofieCoreConnection | undefined
+		private realtime: IPrompterRealtime | undefined
 	) {
 		super()
 		this.log = log.category('ApiServer')
@@ -74,9 +74,9 @@ export class ApiServer extends EventEmitter<ApiServerEvents> {
 		this.app.configure(socketio({ cors: { origin: '*' } })) // TODO: cors
 
 		this.playlist = PlaylistService.setupService(this.log, this.app, this.store)
-		this.rundown = RundownService.setupService(this.log, this.app, this.store, this.coreConnection, this)
+		this.rundown = RundownService.setupService(this.log, this.app, this.store, this.realtime, this)
 		this.segment = SegmentService.setupService(this.log, this.app, this.store)
-		this.part = PartService.setupService(this.log, this.app, this.store, this.coreConnection)
+		this.part = PartService.setupService(this.log, this.app, this.store, this.realtime)
 
 		this.systemStatus = SystemStatusService.setupService(this.log, this.app, this.store)
 		this.controller = ControllerService.setupService(this.log, this.app, this.store)
@@ -99,12 +99,10 @@ export class ApiServer extends EventEmitter<ApiServerEvents> {
 			// Debounce and wait a little bit before checking, to avoid unsubscribing and resubscribing in quick succession:
 			if (this.unsubscribeCheckTimeout) clearTimeout(this.unsubscribeCheckTimeout)
 			this.unsubscribeCheckTimeout = setTimeout(() => {
-				if (this.coreConnection) {
-					for (const playlistId of this.coreConnection.getSubscribedPlaylists()) {
-						// Check if no one is subscribed to this playlist and unsubscribe from it if so:
-
+				if (this.realtime) {
+					for (const playlistId of this.realtime.getSubscribedPlaylists()) {
 						const subscriberCount = this.app.channel(PublishChannels.RundownsInPlaylist(playlistId)).length
-						this.coreConnection?.unsubscribeFromPlaylistIfNoOneIsListening(playlistId, subscriberCount)
+						this.realtime?.unsubscribeFromPlaylistIfNoOneIsListening(playlistId, subscriberCount)
 					}
 				}
 			}, UNSUBSCRIBE_DELAY)

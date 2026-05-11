@@ -1,5 +1,11 @@
 import { Collection, CoreConnection, protectString } from '@sofie-automation/server-core-integration'
-import { AnyProtectedString, RundownId, Segment, SegmentId } from '@sofie-prompter-editor/shared-model'
+import {
+	AnyProtectedString,
+	RundownId,
+	RundownPlaylistId,
+	Segment,
+	SegmentId,
+} from '@sofie-prompter-editor/shared-model'
 import { LoggerInstance } from '../../lib/logger.js'
 import { Store } from '../../data-stores/Store.js'
 import * as Core from '../CoreDataTypes/index.js'
@@ -51,15 +57,17 @@ export class SegmentHandler extends DataHandler {
 	private convert(coreSegment: Core.DBSegment): { _id: SegmentId; segment: Segment | null } {
 		const segmentId = this.convertId<Core.SegmentId, SegmentId>(coreSegment._id)
 		const rundownId = this.convertId<Core.RundownId, RundownId>(coreSegment.rundownId)
-		const rundown = this.store.rundowns.rundowns.get(rundownId)
-		if (!rundown) return { _id: segmentId, segment: null }
+		const playlistIdCore = this.transformers.rundowns.getPlaylistIdOfRundown(coreSegment.rundownId)
+		if (!playlistIdCore) return { _id: segmentId, segment: null }
+
+		const playlistId = this.convertId<Core.RundownPlaylistId, RundownPlaylistId>(playlistIdCore)
 
 		return {
 			_id: segmentId,
 			segment: {
 				_id: segmentId,
 
-				playlistId: rundown?.playlistId,
+				playlistId,
 				rundownId: rundownId,
 				label: coreSegment.name,
 				rank: coreSegment._rank,

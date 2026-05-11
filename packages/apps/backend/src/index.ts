@@ -1,10 +1,10 @@
 import { DEFAULT_DEV_API_PORT } from '@sofie-prompter-editor/shared-lib'
 import { ApiServer } from './api-server/ApiServer.js'
 import { LoggerInstance, initializeLogger, isLogLevel, setLogLevel, setupLogger } from './lib/logger.js'
-import { SofieCoreConnection } from './sofie-core-connection/SofieCoreConnection.js'
 import { Store } from './data-stores/Store.js'
 import { getConfigOptions } from './lib/config.js'
 import { ProcessHandler } from './lib/ProcessHandler.js'
+import { createContentProvider } from './providers/createContentProvider.js'
 
 const loggerConfig = {}
 
@@ -25,27 +25,30 @@ try {
 
 	const store = new Store()
 
-	let coreConnection: SofieCoreConnection | undefined = undefined
-	if (!options.noCore) {
-		coreConnection = new SofieCoreConnection(log, options, processHandler, store)
-		coreConnection.on('connected', () => {
+	const contentProvider = createContentProvider(log, store, options, processHandler)
+
+	if (contentProvider) {
+		contentProvider.on('connected', () => {
 			log.info('Connected to Core')
 			store.systemStatus.updateStatus({
 				connectedToCore: true,
 			})
 		})
-		coreConnection.on('disconnected', () => {
+		contentProvider.on('disconnected', () => {
 			log.warn('Disconnected from Core!')
 			store.systemStatus.updateStatus({
 				connectedToCore: false,
 			})
 		})
-		await coreConnection.initialized
-	} else {
-		log.info('NOT connecting to Core (noCore=true)')
+		await contentProvider.init()
 	}
 
-	const httpAPI = new ApiServer(log, DEFAULT_DEV_API_PORT, store, coreConnection)
+	if (!contentProvider && options.noCore) {
+		log.info('No content provider (noCore=true and prompterSource=sofie)')
+	}
+
+	const realtime = contentProvider?.getRealtime()
+	const httpAPI = new ApiServer(log, DEFAULT_DEV_API_PORT, store, realtime)
 
 	httpAPI.on('connection', () => {
 		log.info('new connection!')
