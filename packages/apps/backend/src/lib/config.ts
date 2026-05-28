@@ -23,9 +23,15 @@ const optionsDefinition = defineArguments({
 	},
 	prompterSource: {
 		type: 'string',
-		choices: ['sofie', 'mock'],
-		default: process.env.PROMPTER_SOURCE === 'mock' ? 'mock' : 'sofie',
-		describe: 'Content source: sofie (DDP to Sofie Core) or mock (in-memory demo data)',
+		choices: ['sofie', 'mock', 'liveStatusGateway'],
+		default:
+			process.env.PROMPTER_SOURCE === 'mock'
+				? 'mock'
+				: process.env.PROMPTER_SOURCE === 'liveStatusGateway'
+					? 'liveStatusGateway'
+					: 'sofie',
+		describe:
+			'Content source: sofie (DDP to Sofie Core), liveStatusGateway (WS to Live Status Gateway) or mock (in-memory demo data)',
 	},
 	coreHost: {
 		type: 'string',
@@ -36,6 +42,22 @@ const optionsDefinition = defineArguments({
 		type: 'number',
 		default: parseInt(process.env.CORE_PORT || '', 10) || 3000,
 		describe: 'The port number of Sofie core (usually 80, 443 or 3000)',
+	},
+
+	liveStatusGatewayUrl: {
+		type: 'string',
+		default: process.env.LIVE_STATUS_GATEWAY_URL || '',
+		describe: 'Optional full ws/wss url to Live Status Gateway, eg ws://localhost:8080',
+	},
+	liveStatusGatewayHost: {
+		type: 'string',
+		default: process.env.LIVE_STATUS_GATEWAY_HOST || '',
+		describe: 'Live Status Gateway host (defaults to coreHost if unset)',
+	},
+	liveStatusGatewayPort: {
+		type: 'number',
+		default: parseInt(process.env.LIVE_STATUS_GATEWAY_PORT || '', 10) || 8080,
+		describe: 'Live Status Gateway websocket port',
 	},
 
 	deviceId: {
@@ -58,10 +80,13 @@ export interface ConfigOptions {
 	certificates: string[]
 
 	noCore: boolean
-	/** `sofie` uses Core DDP; `mock` seeds demo data (works with or without Core). */
-	prompterSource: 'sofie' | 'mock'
+	/** `sofie` uses Core DDP; `liveStatusGateway` uses Live Status Gateway WS; `mock` seeds demo data. */
+	prompterSource: 'sofie' | 'mock' | 'liveStatusGateway'
 	coreHost: string
 	corePort: number
+	liveStatusGatewayUrl: string
+	liveStatusGatewayHost: string
+	liveStatusGatewayPort: number
 	deviceId: string
 	deviceToken: string
 }
@@ -74,9 +99,12 @@ export async function getConfigOptions(): Promise<ConfigOptions> {
 		certificates: ((argv.certificates || process.env.CERTIFICATES || '').split(';') || []).filter(Boolean),
 
 		noCore: argv.noCore,
-		prompterSource: argv.prompterSource as 'sofie' | 'mock',
+		prompterSource: argv.prompterSource as 'sofie' | 'mock' | 'liveStatusGateway',
 		coreHost: argv.coreHost,
 		corePort: argv.corePort,
+		liveStatusGatewayUrl: argv.liveStatusGatewayUrl,
+		liveStatusGatewayHost: argv.liveStatusGatewayHost,
+		liveStatusGatewayPort: argv.liveStatusGatewayPort,
 		deviceId: argv.deviceId,
 		deviceToken: argv.deviceToken,
 	}

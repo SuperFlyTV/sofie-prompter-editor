@@ -4,6 +4,7 @@ import { ProcessHandler } from '../lib/ProcessHandler.js'
 import { Store } from '../data-stores/Store.js'
 import { ContentProvider } from './IContentProvider.js'
 import { MockContentProvider } from './MockContentProvider.js'
+import { LiveStatusGatewayProvider } from './LiveStatusGatewayProvider.js'
 import { SofieDDPProvider } from './SofieDDPProvider.js'
 
 /**
@@ -18,6 +19,13 @@ export function createContentProvider(
 ): ContentProvider | null {
 	if (options.prompterSource === 'mock') {
 		return new MockContentProvider(log, store)
+	}
+
+	if (options.prompterSource === 'liveStatusGateway') {
+		const url =
+			options.liveStatusGatewayUrl ||
+			`ws://${options.liveStatusGatewayHost || options.coreHost}:${options.liveStatusGatewayPort}/`
+		return new LiveStatusGatewayProvider(log, store, url)
 	}
 
 	if (options.noCore) {
